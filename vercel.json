@@ -12,6 +12,6 @@
       "destination": "/api/index.php"
     }
   ],
-  "buildCommand": "node -e \"require('node:fs').mkdirSync('vercel-public', {recursive:true})\"",
+  "buildCommand": "node -e \"const fs=require('node:fs');fs.mkdirSync('vercel-public', {recursive:true});fs.copyFileSync('style.css','vercel-public/style.css')\"",
   "outputDirectory": "vercel-public"
 }
