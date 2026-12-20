@@ -19,11 +19,19 @@ $formatBytes = static function (int $bytes): string {
 
 $xamppRoot = dirname(__DIR__, 3);
 $privateStorageRoot = $xamppRoot . DIRECTORY_SEPARATOR . 'private_storage' . DIRECTORY_SEPARATOR . 'TZEVAOT';
+$cloudStorage = tzevaot_is_postgres($conn);
 $allowedFormats = [
     'pdf' => ['type' => 'sheet_pdf', 'folder' => 'music-sheets', 'max' => 25 * 1024 * 1024, 'label' => 'PDF'],
     'mid' => ['type' => 'midi', 'folder' => 'midi', 'max' => 15 * 1024 * 1024, 'label' => 'MIDI'],
     'midi' => ['type' => 'midi', 'folder' => 'midi', 'max' => 15 * 1024 * 1024, 'label' => 'MIDI'],
 ];
+
+if (getenv('VERCEL') === '1') {
+    foreach ($allowedFormats as &$format) {
+        $format['max'] = 4 * 1024 * 1024;
+    }
+    unset($format);
+}
 
 if (empty($_SESSION['music_files_csrf'])) {
     $_SESSION['music_files_csrf'] = bin2hex(random_bytes(32));
@@ -240,36 +248,50 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
 
                     $storageFolder = $format['folder'];
-                    $resolvedStorageDirectory = musicFilesEnsurePrivateDirectory(
-                        $privateStorageRoot . DIRECTORY_SEPARATOR . $storageFolder
-                    );
-
                     $storedFilename = bin2hex(random_bytes(20)) . '.' . $extension;
                     $relativeStoragePath = $storageFolder . '/' . $storedFilename;
-                    $absoluteStoragePath = $resolvedStorageDirectory . DIRECTORY_SEPARATOR . $storedFilename;
+                    $absoluteStoragePath = null;
+                    $content = null;
 
-                    if (!move_uploaded_file($temporaryPath, $absoluteStoragePath)) {
-                        throw new RuntimeException('The server could not move the file into private storage. Check folder permissions.');
+                    if ($cloudStorage) {
+                        $data = file_get_contents($temporaryPath);
+                        if ($data === false) {
+                            throw new RuntimeException('The uploaded file could not be read.');
+                        }
+                        $content = base64_encode($data);
+                    } else {
+                        $directory = musicFilesEnsurePrivateDirectory(
+                            $privateStorageRoot . DIRECTORY_SEPARATOR . $storageFolder
+                        );
+                        $absoluteStoragePath = $directory . DIRECTORY_SEPARATOR . $storedFilename;
+                        if (!move_uploaded_file($temporaryPath, $absoluteStoragePath)) {
+                            throw new RuntimeException('The uploaded file could not be moved into private storage.');
+                        }
                     }
 
                     try {
                         $fileType = $format['type'];
-                        $stmt = $conn->prepare('INSERT INTO music_files
+                        $columns = $cloudStorage ? ', file_content' : '';
+                        $value = $cloudStorage ? ", decode(?, 'base64')" : '';
+                        $returning = $cloudStorage ? ' RETURNING music_file_id' : '';
+                        $stmt = $conn->prepare("INSERT INTO music_files
                              (composition_id, file_type, original_filename, storage_path, mime_type,
-                              file_size_bytes, checksum_sha256, is_public, is_active, uploaded_by)
-                             VALUES (?, ?, ?, ?, ?, ?, ?, 0, 1, ?)' . (tzevaot_is_postgres($conn) ? ' RETURNING music_file_id' : ''));
-                        $stmt->execute([$compositionId,
+                              file_size_bytes, checksum_sha256, is_public, is_active, uploaded_by$columns)
+                             VALUES (?, ?, ?, ?, ?, ?, ?, 0, 1, ?$value)$returning");
+                        $parameters = [$compositionId,
                             $fileType,
                             $clientName,
                             $relativeStoragePath,
                             $mimeType,
                             $fileSize,
                             $checksum,
-                            $adminId]);
+                            $adminId];
+                        if ($cloudStorage) $parameters[] = $content;
+                        $stmt->execute($parameters);
                         $newFileId = (int) (tzevaot_is_postgres($conn) ? $stmt->fetchColumn() : $conn->lastInsertId());
                         $stmt->closeCursor();
                     } catch (Throwable $e) {
-                        if (is_file($absoluteStoragePath)) @unlink($absoluteStoragePath);
+                        if ($absoluteStoragePath !== null && is_file($absoluteStoragePath)) @unlink($absoluteStoragePath);
                         throw $e;
                     }
 
@@ -528,8 +550,11 @@ $typeClasses = ['sheet_pdf' => 'type-pdf', 'midi' => 'type-midi', 'audio' => 'ty
 
                             <div class="upload-limits">
                                 <strong>Upload limits per file</strong>
-                                <span>PDF: 25 MB</span>
-                                <span>MIDI files: 15 MB</span>
+                                <?php if (getenv('VERCEL') === '1'): ?>
+                                    <p>Upload up to 4 MB total per request on the hosted site.</p>
+                                <?php endif; ?>
+                                <span>PDF: <?= (int) ($allowedFormats['pdf']['max'] / 1048576) ?> MB</span>
+                                <span>MIDI files: <?= (int) ($allowedFormats['mid']['max'] / 1048576) ?> MB</span>
                                 <span>Maximum 15 files per batch.</span>
                             </div>
 
