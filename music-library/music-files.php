@@ -390,10 +390,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // Live summary counts from the existing music_files table.
 $summaryResult = $conn->query(
     "SELECT COUNT(*) AS total_files,
-            COALESCE(SUM(file_type = 'sheet_pdf'), 0) AS pdf_files,
-            COALESCE(SUM(file_type = 'midi'), 0) AS midi_files,
-            COALESCE(SUM(is_active = 1), 0) AS active_files,
-            COALESCE(SUM(is_active = 0), 0) AS inactive_files
+            COUNT(CASE WHEN file_type = 'sheet_pdf' THEN 1 END) AS pdf_files,
+            COUNT(CASE WHEN file_type = 'midi' THEN 1 END) AS midi_files,
+            COUNT(CASE WHEN is_active = 1 THEN 1 END) AS active_files,
+            COUNT(CASE WHEN is_active = 0 THEN 1 END) AS inactive_files
      FROM music_files
      WHERE file_type IN ('sheet_pdf','midi','audio')"
 );

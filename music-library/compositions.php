@@ -261,9 +261,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // Summary cards.
 $summaryResult = $conn->query(
     "SELECT COUNT(*) AS total_compositions,
-            COALESCE(SUM(publication_status = 'draft'), 0) AS draft_compositions,
-            COALESCE(SUM(publication_status = 'published'), 0) AS published_compositions,
-            COALESCE(SUM(publication_status = 'archived'), 0) AS archived_compositions
+            COUNT(CASE WHEN publication_status = 'draft' THEN 1 END) AS draft_compositions,
+            COUNT(CASE WHEN publication_status = 'published' THEN 1 END) AS published_compositions,
+            COUNT(CASE WHEN publication_status = 'archived' THEN 1 END) AS archived_compositions
      FROM compositions"
 );
 $summary = $summaryResult->fetch();
