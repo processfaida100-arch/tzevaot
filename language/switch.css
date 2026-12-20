@@ -1,0 +1,24 @@
+.tz-language-switch{display:inline-flex;align-items:center;align-self:center;gap:0;flex:none;color:#193a52;background:#f7fafb;border:1px solid #cfdae1;border-radius:6px;padding:0 2px;white-space:nowrap}
+.tz-language-switch button{position:relative;display:inline-grid;place-items:center;min-width:26px;min-height:26px;padding:0 3px;width:auto;margin:0;border:0;border-radius:3px;background:transparent;color:#496173;font:650 11px/1.1 "Segoe UI",Arial,sans-serif;letter-spacing:.035em;cursor:pointer}
+.tz-language-switch button+button::before{content:"/";position:absolute;left:-2px;color:#85939c;font:400 10px Arial}
+.tz-language-switch button[aria-pressed=true]{color:#092c45;text-decoration:underline;text-decoration-color:#d58b1b;text-decoration-thickness:2px;text-underline-offset:4px}
+.tz-language-switch button:hover{background:#eaf1f5}
+.tz-language-switch button:focus-visible{outline:2px solid #a95d00;outline-offset:2px}
+/* The switch and search field always occupy two cells in a single row. */
+.tz-search-tools{display:grid;grid-template-columns:max-content minmax(0,1fr);grid-template-rows:auto;align-items:center;column-gap:6px;min-width:0;max-width:100%}
+.tz-search-tools>.tz-language-switch{grid-column:1;grid-row:1;white-space:nowrap}
+.tz-search-tools>form,.tz-search-tools>input{grid-column:2;grid-row:1}
+.tz-field-row{flex:1 1 15rem}
+.tz-field-row>input[name="q"]{width:100%;box-sizing:border-box}
+
+.tz-search-tools>form{flex:1 1 auto;min-width:0;margin:0}
+.tz-search-tools input[name="q"]{min-width:0;max-width:100%}
+.header-inner>.tz-search-tools{flex:0 1 360px}
+.topbar>.tz-search-tools{flex:1 1 240px}
+
+.authform .tz-language-switch,.main-content>.tz-language-switch{display:flex;width:max-content;margin:0 0 10px auto}
+@media(max-width:1150px){.header-inner>.tz-search-tools{margin-left:auto}}
+@media(max-width:760px){.header-inner>.tz-search-tools{order:3;flex:1 1 100%;margin:0}.tz-search-tools{gap:6px}}
+html[lang=sw] .hero:has(.hero-copy){background:#092b45;min-height:205px}
+html[lang=sw] .hero .hero-copy{position:relative;width:auto;height:auto;overflow:visible;clip-path:none}
+html[lang=sw] .hero .hero-photo,html[lang=sw] .hero .hero-edge{display:block}

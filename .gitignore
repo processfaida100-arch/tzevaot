@@ -1,0 +1,8 @@
+.env
+.env.*
+!.env.example
+.vercel/
+uploads/
+storage/
+supabase/.temp/
+*.zip

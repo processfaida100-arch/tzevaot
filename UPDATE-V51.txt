@@ -1,0 +1,1 @@
+Back up existing project and database. Copy dashboard.php and assets/admin.css over existing files. Import categories table SQL from schema.sql if DB account cannot create tables. Existing scores retained. PDF/MIDI views filter metadata only; no actual uploads/downloads or category assignment yet. Full package includes previous login UI update. Do not overwrite custom config.php.
