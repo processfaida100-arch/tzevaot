@@ -43,8 +43,9 @@ try {
                 AND (s.category_id IS NULL OR c.is_active = 1)";
     $values = [];
     if ($q !== '') {
-        $from .= ' AND (LOCATE(?, s.title)>0 OR LOCATE(?, c.category_name)>0 OR LOCATE(?, s.composer_name)>0)';
-        $values = [$q, $q, $q];
+        $from .= " AND (LOWER(s.title) LIKE LOWER(?) ESCAPE '!' OR LOWER(c.category_name) LIKE LOWER(?) ESCAPE '!' OR LOWER(s.composer_name) LIKE LOWER(?) ESCAPE '!')";
+        $pattern = '%' . strtr($q, ['!'=>'!!', '%'=>'!%', '_'=>'!_']) . '%';
+        $values = [$pattern, $pattern, $pattern];
     }
     $groups = $pdo->prepare('SELECT s.category_id, COUNT(*) AS n' . $from . ' GROUP BY s.category_id');
     $groups->execute($values);

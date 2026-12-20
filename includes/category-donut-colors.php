@@ -11,7 +11,7 @@ function categoryDonutColor(array $category): string {
     return TZ_DONUT_PALETTE[max(0, (int)$category['id'] - 1) % count(TZ_DONUT_PALETTE)];
 }
 
-function newCategoryDonutColor(mysqli $conn, string $name): string {
+function newCategoryDonutColor(PDO $conn, string $name): string {
     $preferred = match (strtolower(trim($name))) {
         'classical music' => '#124563',
         'hymns', 'hymn', 'tenzi' => '#E49A25',
@@ -25,7 +25,7 @@ function newCategoryDonutColor(mysqli $conn, string $name): string {
     }
     $usage = array_fill_keys(TZ_DONUT_PALETTE, 0);
     $result = $conn->query('SELECT donut_color, COUNT(*) AS n FROM music_categories GROUP BY donut_color');
-    while ($row = $result->fetch_assoc()) {
+    while ($row = $result->fetch()) {
         $color = strtoupper((string) $row['donut_color']);
         if (isset($usage[$color])) {
             $usage[$color] += (int)$row['n'];

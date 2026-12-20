@@ -22,7 +22,7 @@ $flash = $_SESSION['categories_flash'];
 unset($_SESSION['categories_flash']);
 
 /** Create a URL-safe slug and keep it unique in the music_categories table. */
-function makeUniqueCategorySlug(mysqli $conn, string $name, int $excludeId = 0): string
+function makeUniqueCategorySlug(PDO $conn, string $name, int $excludeId = 0): string
 {
     $slug = strtolower(trim($name));
     if (function_exists('iconv')) {
@@ -45,10 +45,9 @@ function makeUniqueCategorySlug(mysqli $conn, string $name, int $excludeId = 0):
         $stmt = $conn->prepare(
             'SELECT category_id FROM music_categories WHERE category_slug = ? AND category_id <> ? LIMIT 1'
         );
-        $stmt->bind_param('si', $candidate, $excludeId);
-        $stmt->execute();
-        $exists = $stmt->get_result()->fetch_assoc();
-        $stmt->close();
+        $stmt->execute([$candidate, $excludeId]);
+        $exists = $stmt->fetch();
+        $stmt->closeCursor();
 
         if (!$exists) {
             return $candidate;
@@ -61,7 +60,7 @@ function makeUniqueCategorySlug(mysqli $conn, string $name, int $excludeId = 0):
 }
 
 /** Write an audit record without interrupting the category operation if logging fails. */
-function writeCategoryActivity(mysqli $conn, int $adminId, string $action, string $description, int $categoryId): void
+function writeCategoryActivity(PDO $conn, int $adminId, string $action, string $description, int $categoryId): void
 {
     try {
         $ipAddress = $_SERVER['REMOTE_ADDR'] ?? null;
@@ -71,9 +70,8 @@ function writeCategoryActivity(mysqli $conn, int $adminId, string $action, strin
              VALUES (?, ?, ?, ?, ?, ?)'
         );
         $relatedTable = 'music_categories';
-        $stmt->bind_param('isssis', $adminId, $action, $description, $relatedTable, $categoryId, $ipAddress);
-        $stmt->execute();
-        $stmt->close();
+        $stmt->execute([$adminId, $action, $description, $relatedTable, $categoryId, $ipAddress]);
+        $stmt->closeCursor();
     } catch (Throwable $e) {
         error_log('Category activity log error: ' . $e->getMessage());
     }
@@ -117,23 +115,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                      SET category_name = ?, category_slug = ?, description = ?, sort_order = ?
                      WHERE category_id = ?'
                 );
-                $stmt->bind_param('sssii', $categoryName, $slug, $descriptionValue, $sortOrder, $categoryId);
-                $stmt->execute();
-                $stmt->close();
+                $stmt->execute([$categoryName, $slug, $descriptionValue, $sortOrder, $categoryId]);
+                $stmt->closeCursor();
 
                 writeCategoryActivity($conn, $adminId, 'category_updated', 'Updated music category: ' . $categoryName, $categoryId);
                 $_SESSION['categories_flash'] = ['type' => 'success', 'message' => 'Category updated successfully.'];
             } else {
                 require_once __DIR__ . '/../includes/category-donut-colors.php';
                 $donutColor = newCategoryDonutColor($conn, $categoryName);
-                $stmt = $conn->prepare(
-                    'INSERT INTO music_categories (category_name, category_slug, description, sort_order, donut_color)
-                     VALUES (?, ?, ?, ?, ?)'
-                );
-                $stmt->bind_param('sssis', $categoryName, $slug, $descriptionValue, $sortOrder, $donutColor);
-                $stmt->execute();
-                $newId = (int) $stmt->insert_id;
-                $stmt->close();
+                $stmt = $conn->prepare('INSERT INTO music_categories (category_name, category_slug, description, sort_order, donut_color)
+                     VALUES (?, ?, ?, ?, ?)' . (tzevaot_is_postgres($conn) ? ' RETURNING category_id' : ''));
+                $stmt->execute([$categoryName, $slug, $descriptionValue, $sortOrder, $donutColor]);
+                $newId = (int) (tzevaot_is_postgres($conn) ? $stmt->fetchColumn() : $conn->lastInsertId());
+                $stmt->closeCursor();
 
                 writeCategoryActivity($conn, $adminId, 'category_created', 'Created music category: ' . $categoryName, $newId);
                 $_SESSION['categories_flash'] = ['type' => 'success', 'message' => 'Category created successfully.'];
@@ -147,20 +141,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt = $conn->prepare(
                 'UPDATE music_categories SET is_active = IF(is_active = 1, 0, 1) WHERE category_id = ?'
             );
-            $stmt->bind_param('i', $categoryId);
-            $stmt->execute();
-            $changed = $stmt->affected_rows;
-            $stmt->close();
+            $stmt->execute([$categoryId]);
+            $changed = $stmt->rowCount();
+            $stmt->closeCursor();
 
             if ($changed < 1) {
                 throw new RuntimeException('The category was not found or its status did not change.');
             }
 
             $statusStmt = $conn->prepare('SELECT category_name, is_active FROM music_categories WHERE category_id = ?');
-            $statusStmt->bind_param('i', $categoryId);
-            $statusStmt->execute();
-            $statusRow = $statusStmt->get_result()->fetch_assoc();
-            $statusStmt->close();
+            $statusStmt->execute([$categoryId]);
+            $statusRow = $statusStmt->fetch();
+            $statusStmt->closeCursor();
 
             if ($statusRow) {
                 $statusText = ((int) $statusRow['is_active'] === 1) ? 'activated' : 'deactivated';
@@ -170,9 +162,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             throw new RuntimeException('Unknown category action.');
         }
-    } catch (mysqli_sql_exception $e) {
+    } catch (PDOException $e) {
         error_log('Music category operation error: ' . $e->getMessage());
-        if ((int) $e->getCode() === 1062) {
+        if ($e->getCode() === '23505' || ($e->errorInfo[1] ?? null) === 1062) {
             $_SESSION['categories_flash'] = ['type' => 'error', 'message' => 'A category with that name already exists. Choose a different name.'];
         } else {
             $_SESSION['categories_flash'] = ['type' => 'error', 'message' => 'The category could not be saved. Please check the information and try again.'];
@@ -193,10 +185,9 @@ if ($editId && $editId > 0) {
         'SELECT category_id, category_name, description, sort_order
          FROM music_categories WHERE category_id = ? LIMIT 1'
     );
-    $stmt->bind_param('i', $editId);
-    $stmt->execute();
-    $editCategory = $stmt->get_result()->fetch_assoc();
-    $stmt->close();
+    $stmt->execute([$editId]);
+    $editCategory = $stmt->fetch();
+    $stmt->closeCursor();
 
     if (!$editCategory) {
         $flash = ['type' => 'error', 'message' => 'The selected category could not be found.'];
@@ -210,7 +201,7 @@ $summaryResult = $conn->query(
             COALESCE(SUM(is_active = 0), 0) AS inactive_categories
      FROM music_categories"
 );
-$summary = $summaryResult->fetch_assoc();
+$summary = $summaryResult->fetch();
 
 $categoriesResult = $conn->query(
     "SELECT mc.category_id, mc.category_name, mc.category_slug,
@@ -228,7 +219,7 @@ $categoriesResult = $conn->query(
      FROM music_categories mc
      ORDER BY mc.sort_order ASC, mc.category_name ASC"
 );
-$categoryRows = $categoriesResult->fetch_all(MYSQLI_ASSOC);
+$categoryRows = $categoriesResult->fetchAll();
 
 
 ?>

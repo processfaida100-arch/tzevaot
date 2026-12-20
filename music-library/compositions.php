@@ -32,7 +32,7 @@ $flash = $_SESSION['compositions_flash'];
 unset($_SESSION['compositions_flash']);
 
 /** Add an audit-log record without interrupting the main operation if logging fails. */
-function writeCompositionActivity(mysqli $conn, int $adminId, string $action, string $description, int $compositionId): void
+function writeCompositionActivity(PDO $conn, int $adminId, string $action, string $description, int $compositionId): void
 {
     try {
         $ipAddress = $_SERVER['REMOTE_ADDR'] ?? null;
@@ -42,9 +42,8 @@ function writeCompositionActivity(mysqli $conn, int $adminId, string $action, st
              (admin_id, action_type, description, related_table, related_record_id, ip_address)
              VALUES (?, ?, ?, ?, ?, ?)'
         );
-        $stmt->bind_param('isssis', $adminId, $action, $description, $relatedTable, $compositionId, $ipAddress);
-        $stmt->execute();
-        $stmt->close();
+        $stmt->execute([$adminId, $action, $description, $relatedTable, $compositionId, $ipAddress]);
+        $stmt->closeCursor();
     } catch (Throwable $e) {
         error_log('Composition activity log error: ' . $e->getMessage());
     }
@@ -62,10 +61,9 @@ if ($editId && $editId > 0) {
          WHERE composition_id = ?
          LIMIT 1'
     );
-    $stmt->bind_param('i', $editId);
-    $stmt->execute();
-    $editComposition = $stmt->get_result()->fetch_assoc();
-    $stmt->close();
+    $stmt->execute([$editId]);
+    $editComposition = $stmt->fetch();
+    $stmt->closeCursor();
 
     if (!$editComposition) {
         $flash = ['type' => 'error', 'message' => 'The selected composition could not be found.'];
@@ -123,10 +121,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     throw new RuntimeException('Choose a valid category.');
                 }
                 $categoryStmt = $conn->prepare('SELECT is_active FROM music_categories WHERE category_id = ? LIMIT 1');
-                $categoryStmt->bind_param('i', $categoryId);
-                $categoryStmt->execute();
-                $categoryRow = $categoryStmt->get_result()->fetch_assoc();
-                $categoryStmt->close();
+                $categoryStmt->execute([$categoryId]);
+                $categoryRow = $categoryStmt->fetch();
+                $categoryStmt->closeCursor();
 
                 if (!$categoryRow) {
                     throw new RuntimeException('The selected category could not be found.');
@@ -137,10 +134,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $existingCategoryId = null;
                     if ($compositionId > 0) {
                         $existingStmt = $conn->prepare('SELECT category_id FROM compositions WHERE composition_id = ? LIMIT 1');
-                        $existingStmt->bind_param('i', $compositionId);
-                        $existingStmt->execute();
-                        $existingRow = $existingStmt->get_result()->fetch_assoc();
-                        $existingStmt->close();
+                        $existingStmt->execute([$compositionId]);
+                        $existingRow = $existingStmt->fetch();
+                        $existingStmt->closeCursor();
                         $existingCategoryId = $existingRow ? (int) $existingRow['category_id'] : null;
                     }
                     if ($existingCategoryId !== (int) $categoryId) {
@@ -163,9 +159,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                          difficulty_level = ?, publication_status = ?
                      WHERE composition_id = ?'
                 );
-                $stmt->bind_param(
-                    'issssssssi',
-                    $categoryId,
+                $stmt->execute([$categoryId,
                     $title,
                     $composerValue,
                     $descriptionValue,
@@ -174,24 +168,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $instrumentValue,
                     $difficulty,
                     $publicationStatus,
-                    $compositionId
-                );
-                $stmt->execute();
-                $stmt->close();
+                    $compositionId]);
+                $stmt->closeCursor();
 
                 writeCompositionActivity($conn, $adminId, 'composition_updated', 'Updated composition: ' . $title, $compositionId);
                 $_SESSION['compositions_flash'] = ['type' => 'success', 'message' => 'Composition updated successfully.'];
             } else {
-                $stmt = $conn->prepare(
-                    'INSERT INTO compositions
+                $stmt = $conn->prepare('INSERT INTO compositions
                      (category_id, title, composer_name, description, key_signature,
                       time_signature, primary_instrument, difficulty_level,
                       publication_status, created_by)
-                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-                );
-                $stmt->bind_param(
-                    'issssssssi',
-                    $categoryId,
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)' . (tzevaot_is_postgres($conn) ? ' RETURNING composition_id' : ''));
+                $stmt->execute([$categoryId,
                     $title,
                     $composerValue,
                     $descriptionValue,
@@ -200,11 +188,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $instrumentValue,
                     $difficulty,
                     $publicationStatus,
-                    $adminId
-                );
-                $stmt->execute();
-                $newCompositionId = (int) $stmt->insert_id;
-                $stmt->close();
+                    $adminId]);
+                $newCompositionId = (int) (tzevaot_is_postgres($conn) ? $stmt->fetchColumn() : $conn->lastInsertId());
+                $stmt->closeCursor();
 
                 writeCompositionActivity($conn, $adminId, 'composition_created', 'Created composition: ' . $title, $newCompositionId);
                 $_SESSION['compositions_flash'] = ['type' => 'success', 'message' => 'Composition created successfully.'];
@@ -218,19 +204,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt = $conn->prepare(
                 "UPDATE compositions SET publication_status = 'archived' WHERE composition_id = ?"
             );
-            $stmt->bind_param('i', $compositionId);
-            $stmt->execute();
-            $changed = $stmt->affected_rows;
-            $stmt->close();
+            $stmt->execute([$compositionId]);
+            $changed = $stmt->rowCount();
+            $stmt->closeCursor();
 
             if ($changed < 0) {
                 throw new RuntimeException('The composition could not be archived.');
             }
             $titleStmt = $conn->prepare('SELECT title FROM compositions WHERE composition_id = ? LIMIT 1');
-            $titleStmt->bind_param('i', $compositionId);
-            $titleStmt->execute();
-            $titleRow = $titleStmt->get_result()->fetch_assoc();
-            $titleStmt->close();
+            $titleStmt->execute([$compositionId]);
+            $titleRow = $titleStmt->fetch();
+            $titleStmt->closeCursor();
             if (!$titleRow) {
                 throw new RuntimeException('The selected composition could not be found.');
             }
@@ -246,26 +230,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt = $conn->prepare(
                 "UPDATE compositions SET publication_status = 'draft' WHERE composition_id = ? AND publication_status = 'archived'"
             );
-            $stmt->bind_param('i', $compositionId);
-            $stmt->execute();
-            $changed = $stmt->affected_rows;
-            $stmt->close();
+            $stmt->execute([$compositionId]);
+            $changed = $stmt->rowCount();
+            $stmt->closeCursor();
 
             if ($changed < 1) {
                 throw new RuntimeException('The archived composition was not found or could not be restored.');
             }
             $titleStmt = $conn->prepare('SELECT title FROM compositions WHERE composition_id = ? LIMIT 1');
-            $titleStmt->bind_param('i', $compositionId);
-            $titleStmt->execute();
-            $titleRow = $titleStmt->get_result()->fetch_assoc();
-            $titleStmt->close();
+            $titleStmt->execute([$compositionId]);
+            $titleRow = $titleStmt->fetch();
+            $titleStmt->closeCursor();
             $title = $titleRow['title'] ?? 'composition';
             writeCompositionActivity($conn, $adminId, 'composition_restored', 'Restored composition to draft: ' . $title, $compositionId);
             $_SESSION['compositions_flash'] = ['type' => 'success', 'message' => 'Composition restored to Draft successfully.'];
         } else {
             throw new RuntimeException('Unknown composition action.');
         }
-    } catch (mysqli_sql_exception $e) {
+    } catch (PDOException $e) {
         error_log('Music composition operation error: ' . $e->getMessage());
         $_SESSION['compositions_flash'] = ['type' => 'error', 'message' => 'The composition could not be saved. Please check the information and try again.'];
     } catch (RuntimeException $e) {
@@ -284,7 +266,7 @@ $summaryResult = $conn->query(
             COALESCE(SUM(publication_status = 'archived'), 0) AS archived_compositions
      FROM compositions"
 );
-$summary = $summaryResult->fetch_assoc();
+$summary = $summaryResult->fetch();
 
 // Load categories for the form. Active categories are offered for new assignments.
 $categoryResult = $conn->query(
@@ -292,7 +274,7 @@ $categoryResult = $conn->query(
      FROM music_categories
      ORDER BY is_active DESC, sort_order ASC, category_name ASC'
 );
-$categoryRows = $categoryResult->fetch_all(MYSQLI_ASSOC);
+$categoryRows = $categoryResult->fetchAll();
 
 // Search by title or composer name. Show the newest 100 matching records.
 $search = trim((string) ($_GET['q'] ?? ''));
@@ -315,10 +297,9 @@ if ($search !== '') {
          ORDER BY c.updated_at DESC, c.composition_id DESC
          LIMIT 100"
     );
-    $stmt->bind_param('ss', $like, $like);
-    $stmt->execute();
-    $compositionRows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-    $stmt->close();
+    $stmt->execute([$like, $like]);
+    $compositionRows = $stmt->fetchAll();
+    $stmt->closeCursor();
 } else {
     $result = $conn->query(
         "SELECT c.composition_id, c.title, c.composer_name, c.description,
@@ -336,7 +317,7 @@ if ($search !== '') {
          ORDER BY c.updated_at DESC, c.composition_id DESC
          LIMIT 100"
     );
-    $compositionRows = $result->fetch_all(MYSQLI_ASSOC);
+    $compositionRows = $result->fetchAll();
 }
 
 $totalListed = count($compositionRows);

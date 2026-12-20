@@ -31,7 +31,7 @@ if (empty($_SESSION['music_files_csrf'])) {
 $flash = $_SESSION['music_files_flash'] ?? null;
 unset($_SESSION['music_files_flash']);
 
-function writeMusicFilesActivity(mysqli $conn, int $adminId, string $action, string $description, int $fileId): void
+function writeMusicFilesActivity(PDO $conn, int $adminId, string $action, string $description, int $fileId): void
 {
     try {
         $relatedTable = 'music_files';
@@ -41,9 +41,8 @@ function writeMusicFilesActivity(mysqli $conn, int $adminId, string $action, str
              (admin_id, action_type, description, related_table, related_record_id, ip_address)
              VALUES (?, ?, ?, ?, ?, ?)'
         );
-        $stmt->bind_param('isssis', $adminId, $action, $description, $relatedTable, $fileId, $ipAddress);
-        $stmt->execute();
-        $stmt->close();
+        $stmt->execute([$adminId, $action, $description, $relatedTable, $fileId, $ipAddress]);
+        $stmt->closeCursor();
     } catch (Throwable $e) {
         error_log('Music files activity log error: ' . $e->getMessage());
     }
@@ -130,10 +129,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                  WHERE composition_id = ? AND publication_status <> 'archived'
                  LIMIT 1"
             );
-            $compositionStmt->bind_param('i', $compositionId);
-            $compositionStmt->execute();
-            $composition = $compositionStmt->get_result()->fetch_assoc();
-            $compositionStmt->close();
+            $compositionStmt->execute([$compositionId]);
+            $composition = $compositionStmt->fetch();
+            $compositionStmt->closeCursor();
 
             if (!$composition) {
                 throw new RuntimeException('The selected composition was not found or is archived. Restore it before attaching files.');
@@ -256,26 +254,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                     try {
                         $fileType = $format['type'];
-                        $stmt = $conn->prepare(
-                            'INSERT INTO music_files
+                        $stmt = $conn->prepare('INSERT INTO music_files
                              (composition_id, file_type, original_filename, storage_path, mime_type,
                               file_size_bytes, checksum_sha256, is_public, is_active, uploaded_by)
-                             VALUES (?, ?, ?, ?, ?, ?, ?, 0, 1, ?)'
-                        );
-                        $stmt->bind_param(
-                            'issssisi',
-                            $compositionId,
+                             VALUES (?, ?, ?, ?, ?, ?, ?, 0, 1, ?)' . (tzevaot_is_postgres($conn) ? ' RETURNING music_file_id' : ''));
+                        $stmt->execute([$compositionId,
                             $fileType,
                             $clientName,
                             $relativeStoragePath,
                             $mimeType,
                             $fileSize,
                             $checksum,
-                            $adminId
-                        );
-                        $stmt->execute();
-                        $newFileId = (int) $stmt->insert_id;
-                        $stmt->close();
+                            $adminId]);
+                        $newFileId = (int) (tzevaot_is_postgres($conn) ? $stmt->fetchColumn() : $conn->lastInsertId());
+                        $stmt->closeCursor();
                     } catch (Throwable $e) {
                         if (is_file($absoluteStoragePath)) @unlink($absoluteStoragePath);
                         throw $e;
@@ -291,7 +283,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $uploadedNames[] = $clientName;
 
                 } catch (Throwable $fileError) {
-                    $message = $fileError instanceof RuntimeException && !($fileError instanceof mysqli_sql_exception)
+                    $message = $fileError instanceof RuntimeException && !($fileError instanceof PDOException)
                         ? $fileError->getMessage()
                         : 'The server could not save this file. Please contact the administrator if the problem continues.';
                     $failedFiles[] = ($clientName !== '' ? $clientName . ': ' : '') . $message;
@@ -329,10 +321,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'SELECT original_filename, file_type, is_active
                  FROM music_files WHERE music_file_id = ? LIMIT 1'
             );
-            $fileStmt->bind_param('i', $musicFileId);
-            $fileStmt->execute();
-            $fileRecord = $fileStmt->get_result()->fetch_assoc();
-            $fileStmt->close();
+            $fileStmt->execute([$musicFileId]);
+            $fileRecord = $fileStmt->fetch();
+            $fileStmt->closeCursor();
 
             if (!$fileRecord) {
                 throw new RuntimeException('The selected file record could not be found.');
@@ -340,9 +331,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $newStatus = (int) $fileRecord['is_active'] === 1 ? 0 : 1;
             $updateStmt = $conn->prepare('UPDATE music_files SET is_active = ? WHERE music_file_id = ?');
-            $updateStmt->bind_param('ii', $newStatus, $musicFileId);
-            $updateStmt->execute();
-            $updateStmt->close();
+            $updateStmt->execute([$newStatus, $musicFileId]);
+            $updateStmt->closeCursor();
 
             $label = $newStatus === 1 ? 'activated' : 'deactivated';
             writeMusicFilesActivity(
@@ -361,7 +351,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             throw new RuntimeException('Unknown music file action.');
         }
-    } catch (mysqli_sql_exception $e) {
+    } catch (PDOException $e) {
         error_log('Music files database error: ' . $e->getMessage());
         $_SESSION['music_files_flash'] = ['type' => 'error', 'message' => 'The operation could not be completed. Check the selected composition and database.'];
     } catch (RuntimeException $e) {
@@ -385,7 +375,7 @@ $summaryResult = $conn->query(
      FROM music_files
      WHERE file_type IN ('sheet_pdf','midi','audio')"
 );
-$summary = $summaryResult->fetch_assoc();
+$summary = $summaryResult->fetch();
 
 $compositionResult = $conn->query(
     "SELECT c.composition_id, c.title, c.composer_name, c.publication_status,
@@ -395,7 +385,7 @@ $compositionResult = $conn->query(
      WHERE c.publication_status <> 'archived'
      ORDER BY c.title ASC, c.composition_id ASC"
 );
-$compositionRows = $compositionResult->fetch_all(MYSQLI_ASSOC);
+$compositionRows = $compositionResult->fetchAll();
 
 $selectedCompositionId = filter_input(INPUT_GET, 'composition_id', FILTER_VALIDATE_INT);
 $selectedCompositionId = ($selectedCompositionId && $selectedCompositionId > 0) ? (int) $selectedCompositionId : 0;
@@ -409,7 +399,6 @@ if (!in_array($statusFilter, ['all', 'active', 'inactive'], true)) $statusFilter
 
 $where = ["mf.file_type IN ('sheet_pdf','midi','audio')"];
 $params = [];
-$types = '';
 if ($typeFilter === 'pdf') {
     $where[] = "mf.file_type = 'sheet_pdf'";
 } elseif ($typeFilter === 'midi') {
@@ -425,7 +414,6 @@ if ($search !== '') {
     $where[] = '(mf.original_filename LIKE ? OR c.title LIKE ? OR c.composer_name LIKE ? OR mc.category_name LIKE ?)';
     $like = '%' . $search . '%';
     $params = [$like, $like, $like, $like];
-    $types = 'ssss';
 }
 
 $sql = "SELECT mf.music_file_id, mf.composition_id, mf.file_type, mf.original_filename,
@@ -439,14 +427,9 @@ $sql = "SELECT mf.music_file_id, mf.composition_id, mf.file_type, mf.original_fi
         ORDER BY mf.created_at DESC, mf.music_file_id DESC
         LIMIT 150";
 $listStmt = $conn->prepare($sql);
-if ($types !== '') {
-    $bindArgs = [$types];
-    foreach ($params as $key => $value) $bindArgs[] = &$params[$key];
-    call_user_func_array([$listStmt, 'bind_param'], $bindArgs);
-}
-$listStmt->execute();
-$fileRows = $listStmt->get_result()->fetch_all(MYSQLI_ASSOC);
-$listStmt->close();
+$listStmt->execute($params);
+$fileRows = $listStmt->fetchAll();
+$listStmt->closeCursor();
 
 
 

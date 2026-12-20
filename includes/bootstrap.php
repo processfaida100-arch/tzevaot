@@ -6,17 +6,10 @@ header('X-Frame-Options: SAMEORIGIN');
 header("Content-Security-Policy: default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; form-action 'self'; base-uri 'self'; frame-ancestors 'self'");
 $config = require dirname(__DIR__) . '/config.php';
 
+require_once __DIR__ . '/connection.php';
 function db(): PDO {
-    global $config;
     static $pdo;
-    if (!$pdo) {
-        $pdo = new PDO('mysql:host=' . $config['db_host'] . ';port=' . (int)$config['db_port'] . ';dbname=' . $config['db_name'] . ';charset=utf8mb4', $config['db_user'], $config['db_password'], [
-            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-            PDO::ATTR_EMULATE_PREPARES => false,
-        ]);
-    }
-    return $pdo;
+    return $pdo ??= tzevaot_connection(catalogue: true);
 }
 function e(mixed $value): string { return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 function param(string $key, string $default = ''): string {
@@ -25,11 +18,9 @@ function param(string $key, string $default = ''): string {
 function post(string $key): string {
     return isset($_POST[$key]) && is_string($_POST[$key]) ? trim($_POST[$key]) : '';
 }
+require_once __DIR__ . '/session.php';
 function start_admin_session(): void {
-    ini_set('session.use_strict_mode', '1');
-    session_name('TZEVAOT_CATALOGUE_ADMIN');
-    session_set_cookie_params(['httponly'=>true, 'secure'=>!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off', 'samesite'=>'Lax']);
-    session_start();
+    tzevaot_start_session(catalogue: true);
     header('Cache-Control: no-store, private');
 }
 function csrf(): string { return $_SESSION['csrf'] ??= bin2hex(random_bytes(32)); }
