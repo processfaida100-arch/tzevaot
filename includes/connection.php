@@ -10,8 +10,12 @@ function tzevaot_connection(bool $server = false, bool $catalogue = false): PDO
     ];
     $dsn = getenv('TZEVAOT_POSTGRES_DSN');
     if ($dsn !== false && $dsn !== '') {
-        $pdo = new PDO($dsn, getenv('TZEVAOT_POSTGRES_USER') ?: '', getenv('TZEVAOT_POSTGRES_PASSWORD') ?: '', $options);
-        $pdo->exec('SET search_path TO tzevaot, pg_catalog');
+        static $pdo;
+        if ($pdo === null) {
+            $connection = new PDO($dsn, getenv('TZEVAOT_POSTGRES_USER') ?: '', getenv('TZEVAOT_POSTGRES_PASSWORD') ?: '', $options);
+            $connection->exec('SET search_path TO tzevaot, pg_catalog');
+            $pdo = $connection;
+        }
         return $pdo;
     }
 

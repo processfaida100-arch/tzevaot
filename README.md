@@ -2,6 +2,17 @@
 **High Sounding Psaltery**
 Developed by Process Faida Technology and Digital Solutions
 
+## Hosted TZEVAOT
+
+- Public site and academy login: https://tzevaot-seven.vercel.app/
+- GitHub: https://github.com/processfaida100-arch/tzevaot
+- Vercel: https://vercel.com/process13/tzevaot
+- Supabase: https://supabase.com/dashboard/project/jggfojfhxmitlyodgzjx
+
+The hosted PHP app uses the private PostgreSQL schema `tzevaot` through Supabase's session pooler. Configure `TZEVAOT_POSTGRES_DSN`, `TZEVAOT_POSTGRES_USER`, and `TZEVAOT_POSTGRES_PASSWORD` as server-only variables in Vercel. The app database role requires schema usage, table read/write access and identity sequence usage in that schema. PHP sessions and new private music uploads are stored in PostgreSQL. The hosted upload limit is 4 MB total per request.
+
+To reproduce the database, apply the files in `supabase/migrations` in order. Provision an academy administrator through a trusted database connection using a PHP `password_hash()` value. The hosted router exposes the app pages and assets explicitly.
+
 ## Installation (Windows 10 / XAMPP)
 1. Extract the ZIP into C:\xampp\htdocs\TZEVAOT-Public-Catalogue (ensure index.php is directly inside that folder).
 2. Start Apache and MySQL in XAMPP Control Panel.

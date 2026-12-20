@@ -3,11 +3,21 @@ declare(strict_types=1);
 
 final class PostgresSessionHandler implements SessionHandlerInterface, SessionUpdateTimestampHandlerInterface
 {
+    private ?string $lockedId = null;
+
     public function __construct(private PDO $pdo) {}
 
     public function open(string $path, string $name): bool { return true; }
 
-    public function close(): bool { return true; }
+    public function close(): bool
+    {
+        if ($this->lockedId !== null) {
+            $query = $this->pdo->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))');
+            $query->execute([$this->lockedId]);
+            $this->lockedId = null;
+        }
+        return true;
+    }
 
     public function validateId(string $id): bool
     {
@@ -18,6 +28,11 @@ final class PostgresSessionHandler implements SessionHandlerInterface, SessionUp
 
     public function read(string $id): string
     {
+        $this->close();
+        $lock = $this->pdo->prepare('SELECT pg_advisory_lock(hashtextextended(?, 0))');
+        $lock->execute([$id]);
+        $this->lockedId = $id;
+
         $query = $this->pdo->prepare('SELECT payload FROM php_sessions WHERE id = ? AND expires_at > CURRENT_TIMESTAMP');
         $query->execute([$id]);
         return base64_decode((string) $query->fetchColumn(), true) ?: '';
