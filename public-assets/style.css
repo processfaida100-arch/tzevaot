@@ -1,13 +1,13 @@
 :root {
-    --navy: #092b45;
-    --dark: #071e31;
-    --ink: #142e43;
-    --gold: #f3bd60;
-    --gold-dark: #85530f;
-    --line: #dce3e8;
-    --muted: #536674;
-    --bg: #f5f6f6;
-    --white: #fff;
+    --navy: var(--tz-navy);
+    --dark: var(--tz-dark);
+    --ink: var(--tz-ink);
+    --gold: var(--tz-gold);
+    --gold-dark: var(--tz-gold-ink);
+    --line: var(--tz-border);
+    --muted: var(--tz-muted);
+    --bg: var(--tz-paper);
+    --white: var(--tz-surface);
 }
 
 * { box-sizing: border-box; }
@@ -16,7 +16,7 @@ body {
     margin: 0;
     background: var(--bg);
     color: var(--ink);
-    font: 16px/1.6 "Segoe UI", Arial, sans-serif;
+    font: 16px/1.6 var(--tz-font);
 }
 a { color: inherit; text-decoration: none; }
 a:hover { color: var(--gold-dark); }
@@ -143,7 +143,7 @@ h2 {
 .hero-copy { width: min(100%, 640px); }
 .hero h1 {
     max-width: 11em;
-    font: 700 clamp(2.35rem, 5.6vw, 5.1rem)/1.02 Georgia, serif;
+    font: 700 clamp(2.35rem, 5.6vw, 5.1rem)/1.02 var(--tz-serif);
     letter-spacing: -.045em;
     text-wrap: balance;
 }
@@ -153,7 +153,7 @@ h2 {
     gap: .75rem;
     margin-block: .8rem;
     color: var(--gold);
-    font: italic 1.5rem/1.35 Georgia, serif;
+    font: italic 1.5rem/1.35 var(--tz-serif);
 }
 .slogan span:first-child { width: 2rem; height: 1px; background: var(--gold); flex: none; }
 .hero-copy > p:last-child { color: #e2ebf4; font-size: clamp(.82rem, 1.5vw, 1rem); }

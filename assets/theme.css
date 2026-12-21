@@ -1,0 +1,270 @@
+:root {
+    --tz-navy: #092b45;
+    --tz-dark: #071e31;
+    --tz-gold: #f3bd60;
+    --tz-gold-ink: #85530f;
+    --tz-ink: #142e43;
+    --tz-muted: #536674;
+    --tz-border: #dce3e8;
+    --tz-control-border: #8195a5;
+    --tz-paper: #f5f6f6;
+    --tz-surface: #fff;
+    --tz-soft: #edf2f5;
+    --tz-focus: #995d12;
+    --tz-font: "Segoe UI", Arial, sans-serif;
+    --tz-serif: Georgia, serif;
+    --tz-radius: 10px;
+    --tz-gap: clamp(12px, 2vw, 24px);
+    --tz-gutter: clamp(16px, 2.8vw, 40px);
+    --tz-control: 44px;
+}
+
+.tz-workspace, .tz-auth, .tz-status {
+    --navy: var(--tz-navy);
+    --deep: var(--tz-dark);
+    --gold: var(--tz-gold);
+    --ink: var(--tz-ink);
+    --muted: var(--tz-muted);
+    --bg: var(--tz-paper);
+    --paper: var(--tz-paper);
+    --border: var(--tz-border);
+    --head: var(--tz-font);
+    --body: var(--tz-font);
+    background: var(--tz-paper);
+    color: var(--tz-ink);
+    font: 15px/1.6 var(--tz-font);
+    margin: 0;
+}
+
+:where(.tz-workspace, .tz-auth, .tz-status) :focus-visible {
+    outline: 3px solid var(--tz-focus);
+    outline-offset: 3px;
+}
+:where(.tz-workspace, .tz-auth, .tz-status) :is(button, input, select, textarea) {
+    font: inherit;
+}
+:where(.tz-workspace, .tz-auth) :is(input:not([type=hidden], [type=checkbox], [type=radio]), select, textarea) {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    min-height: var(--tz-control);
+    padding: 8px 12px;
+    border: 1px solid var(--tz-control-border);
+    border-radius: 6px;
+    background: var(--tz-surface);
+    color: var(--tz-ink);
+}
+.tz-workspace input[type=file] { height: auto; }
+.tz-workspace :is(input[type=checkbox], input[type=radio]) { accent-color: var(--tz-navy); }
+:where(.tz-workspace, .tz-auth) :is(.primary, .btn-gold, .authform button) {
+    min-height: var(--tz-control);
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: var(--tz-gold);
+    color: var(--tz-dark);
+    font-weight: 700;
+}
+.tz-workspace .btn-gold:hover, .tz-auth :is(.primary, .authform button):hover { background: #ffcf80; color: var(--tz-dark); }
+
+.tz-workspace :is(.topbar, .admin-top) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+    padding: 12px var(--tz-gutter);
+    border-bottom: 1px solid var(--tz-border);
+    background: var(--tz-surface);
+}
+.tz-workspace :is(.topbar, .admin-top) .brand { min-width: 0; color: var(--tz-navy); }
+.tz-workspace :is(.topbar, .admin-top) .brand img { flex: none; width: 48px; height: 48px; object-fit: contain; }
+.tz-workspace :is(.topbar, .admin-top) .brand small { color: var(--tz-gold-ink); }
+.tz-workspace :is(.topbar, .admin-top) > :is(span, form) { overflow-wrap: anywhere; }
+.tz-workspace :is(.topbar button, .ts-mobile, .search button) { min-height: var(--tz-control); background: var(--tz-navy); }
+.tz-workspace .topbar .search button { min-width: var(--tz-control); }
+.tz-workspace .ts-sidebar {
+    box-sizing: border-box;
+    background: var(--tz-dark);
+    color: white;
+    font-family: var(--tz-font);
+}
+.tz-workspace .ts-sidebar :is(.ts-link, .ts-parent) { min-height: var(--tz-control); }
+.tz-workspace .ts-sidebar :is(.ts-link:hover, .ts-link[aria-current=page], .ts-parent:hover) { background: #193950; }
+.tz-workspace .ts-sidebar .ts-link[aria-current=page]::before { background: var(--tz-gold); }
+.tz-workspace .ts-sidebar .ts-link[aria-current=page] svg { color: var(--tz-gold); }
+.tz-workspace .ts-sidebar :focus-visible { outline-color: var(--tz-gold); }
+
+.tz-workspace :is(.layout > main, .main-content, .admin-content) {
+    width: 100%;
+    min-width: 0;
+    max-width: 1680px;
+    margin-inline: auto;
+    padding: var(--tz-gutter);
+}
+.tz-workspace :is(h1, .page-heading h2, .main-content > h2) {
+    color: var(--tz-navy);
+    font: 750 clamp(1.6rem, 3vw, 2.25rem)/1.18 var(--tz-font);
+    letter-spacing: -.035em;
+    overflow-wrap: anywhere;
+}
+.tz-workspace :is(.page-heading, .main-content > h2) { margin-bottom: var(--tz-gap); }
+.tz-workspace .page-heading { padding-bottom: 16px; border-bottom: 1px solid var(--tz-border); }
+.tz-workspace .page-heading p { color: var(--tz-muted); }
+.tz-workspace .breadcrumb { color: var(--tz-muted); font-size: .9rem; }
+
+.tz-workspace :is(.panel, .stats > article, .category-card, .composition-card, .musicfile-card, .category-stat, .composition-stat, .musicfile-stat) {
+    background: var(--tz-surface);
+    border: 1px solid var(--tz-border);
+    border-radius: var(--tz-radius);
+    min-width: 0;
+}
+.tz-workspace :is(.stats, .category-stats, .composition-stats, .musicfile-stats) { gap: 12px; }
+.tz-workspace :is(.stats > article, .category-stat, .composition-stat, .musicfile-stat) { padding: clamp(12px, 1.8vw, 20px); }
+.tz-workspace :is(.stat-icon, .stats .stat-icon) {
+    background: #fff4df;
+    color: var(--tz-gold-ink);
+    display: inline-grid;
+    place-items: center;
+    min-width: 2.5rem;
+    min-height: 2.5rem;
+    padding: 4px;
+    border-radius: 7px;
+    flex: none;
+    font-size: 1.15rem;
+}
+.tz-workspace :is(.stats, .category-stats, .composition-stats, .musicfile-stats) strong { color: var(--tz-navy); font-variant-numeric: tabular-nums; }
+.tz-workspace :is(.panel > h2, .category-card-head, .composition-card-head, .musicfile-card-head) {
+    background: var(--tz-surface);
+    color: var(--tz-navy);
+    border-bottom: 1px solid var(--tz-border);
+}
+.tz-workspace .chart i { background: var(--tz-gold-ink); }
+.tz-workspace :is(.tablewrap, .table-wrap, .file-table-wrap, .table-scroll) {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+}
+.tz-workspace table { width: 100%; font-variant-numeric: tabular-nums; }
+.tz-workspace :is(th, td) { border-bottom: 1px solid var(--tz-border); }
+.tz-workspace th { background: var(--tz-soft); color: var(--tz-navy); }
+.tz-workspace tr:last-child td { border-bottom: 0; }
+.tz-workspace :is(.recordform, .form-row, .admin-grid) > * { min-width: 0; }
+.tz-workspace :is(.heading-actions, .row-actions, .file-row-actions, .admin-actions) { overflow-wrap: anywhere; }
+.tz-workspace :is(.btn-light, .count-pill, .file-type-badge) { background: var(--tz-soft); color: var(--tz-navy); }
+.tz-workspace :is(.empty-state, .file-empty-state) { color: var(--tz-muted); }
+.tz-workspace .main-content > .search-form { margin-bottom: var(--tz-gap); }
+.tz-workspace .main-content > .search-form label { flex-basis: 100%; }
+.tz-workspace > footer, .tz-workspace .app-shell > footer, .tz-workspace .admin-footer {
+    background: var(--tz-dark);
+    color: #edf2f5;
+    font-family: var(--tz-font);
+    overflow-wrap: anywhere;
+}
+
+.tz-workspace .admin-top .brand { flex: 1 1 230px; }
+.tz-workspace .admin-top .brand :is(strong, span, em) { display: block; }
+.tz-workspace .admin-top .brand :is(span, em) { font-size: .75rem; }
+.tz-workspace .admin-top .brand em { color: var(--tz-gold-ink); }
+.tz-workspace .admin-layout { display: grid; grid-template-columns: minmax(192px, 222px) minmax(0, 1fr); flex: 1; }
+.tz-workspace .admin-sidebar { padding: var(--tz-gap); background: var(--tz-dark); color: white; }
+.tz-workspace .admin-sidebar p { margin: 12px 0 0; color: #c8d7e1; font-size: .85rem; }
+.tz-workspace .admin-sidebar .nav-label { margin-bottom: 10px; font-weight: 700; font-size: .78rem; color: var(--tz-gold); }
+.tz-workspace .admin-sidebar a { display: flex; gap: 8px; align-items: center; min-height: var(--tz-control); padding: 6px 8px; border-radius: 6px; }
+.tz-workspace .admin-sidebar a:is(:hover, .current) { background: #193950; color: white; box-shadow: inset 3px 0 var(--tz-gold); }
+.tz-workspace .admin-layout .stats .panel { display: grid; gap: 4px; padding: 14px; margin-bottom: 0; }
+.tz-workspace .admin-grid { display: grid; grid-template-columns: minmax(230px, .8fr) minmax(0, 1.4fr); gap: var(--tz-gap); align-items: start; }
+.tz-workspace .admin-card .fields { padding: var(--tz-gap); }
+.tz-workspace .admin-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.tz-workspace .admin-actions form, .tz-workspace .row-actions form { margin: 0; }
+.tz-workspace .admin-sidebar .ico { width: 1rem; height: 1rem; flex: none; }
+.tz-workspace .admin-card .status { padding: 3px 8px; border-radius: 5px; background: var(--tz-soft); }
+.tz-workspace .admin-card .status.live, .tz-workspace .success { background: #e7f5ed; color: #20593d; }
+.tz-workspace .success { padding: 10px 14px; border-radius: 6px; }
+
+.tz-auth .authgrid {
+    width: min(calc(100% - 32px), 58rem);
+    border-radius: var(--tz-radius);
+    border-color: var(--tz-border);
+}
+.tz-auth :is(.authintro, .authform) { padding: clamp(20px, 5vw, 56px); }
+.tz-auth .authintro {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: start;
+    border-top: 4px solid var(--tz-gold);
+    background: var(--tz-dark);
+}
+.tz-auth .authintro img { width: 76px; height: 76px; object-fit: contain; }
+.tz-auth .authintro h1 {
+    margin: 20px 0 8px;
+    font: 700 clamp(1.55rem, 3vw, 2.45rem)/1.08 var(--tz-serif);
+    letter-spacing: -.02em;
+}
+.tz-auth :is(.authintro h1, .login-panel h1)::after { display: none; }
+.tz-auth .authintro a { display: inline-flex; align-items: center; min-height: var(--tz-control); }
+.tz-auth .authintro :is(.gold, a) { color: var(--tz-gold); }
+.tz-auth .authform small { color: var(--tz-gold-ink); font-weight: 700; letter-spacing: .06em; }
+.tz-auth .authform h2 { margin: 8px 0; font-size: clamp(1.65rem, 3.3vw, 2.2rem); line-height: 1.18; }
+.tz-auth .authform > p { color: var(--tz-muted); }
+.tz-auth .authform > .error { color: #831d25; }
+.tz-auth.login-page { align-items: center; justify-content: center; padding: 24px 16px; }
+.tz-auth.login-page .login-panel {
+    flex: none;
+    width: min(100%, 29rem);
+    padding: clamp(20px, 4vw, 36px);
+    border-top: 4px solid var(--tz-gold);
+    border-radius: var(--tz-radius);
+}
+.tz-auth .login-panel .brand { margin-bottom: 20px; }
+.tz-auth .login-panel .brand :is(strong, span, em) { display: block; }
+.tz-auth .login-panel .brand :is(span, em) { font-size: .8rem; }
+.tz-auth .login-panel h1 { margin: 0 0 8px; line-height: 1.1; }
+.tz-auth .login-panel .back { display: inline-flex; align-items: center; min-height: var(--tz-control); margin-top: 8px; }
+.tz-auth .login-credit { text-align: center; margin-top: 8px; }
+:where(.tz-auth, .tz-workspace) .fields { display: grid; gap: 12px; }
+:where(.tz-auth, .tz-workspace) .fields :is(input:not([type=checkbox], [type=hidden]), select) { width: 100%; }
+.tz-workspace .fields .check { display: flex; align-items: center; }
+.tz-workspace .fields .check input { width: auto; }
+
+.tz-status {
+    min-height: 100vh;
+    min-height: 100svh;
+    display: grid;
+    place-items: center;
+    padding: clamp(12px, 4vw, 32px);
+    background: var(--tz-dark);
+    color: #f3f6f8;
+    text-align: center;
+}
+.tz-status * { box-sizing: border-box; }
+.tz-status main {
+    width: min(100%, 40rem);
+    padding: clamp(20px, 6vw, 54px);
+    border: 1px solid #476075;
+    border-top: 4px solid var(--tz-gold);
+    border-radius: var(--tz-radius);
+    background: var(--tz-navy);
+}
+.tz-status img { width: 72px; height: 72px; object-fit: contain; border-radius: 8px; }
+.tz-status h1 { margin: 18px 0 14px; font: 700 clamp(1.8rem, 5vw, 3rem)/1.12 var(--tz-serif); overflow-wrap: anywhere; }
+.tz-status p { margin: 0 auto 16px; max-width: 44ch; }
+.tz-status a { display: inline-flex; align-items: center; min-height: var(--tz-control); padding: 4px 12px; color: var(--tz-gold); text-underline-offset: 4px; }
+.tz-status .status-primary { background: var(--tz-gold); color: var(--tz-dark); border-radius: 6px; font-weight: 700; text-decoration: none; }
+.tz-status a:focus-visible { outline-color: var(--tz-gold); }
+html[lang=en] .tz-status .sw, html[lang=sw] .tz-status .en { display: none; }
+
+@media (max-width: 1220px) and (min-width: 901px) {
+    .tz-workspace :is(.category-layout, .musicfiles-layout, .composition-layout.form-open, .admin-grid) { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 720px) {
+    .tz-workspace :is(.admin-layout, .admin-grid, .category-layout, .musicfiles-layout, .composition-layout.form-open) { grid-template-columns: minmax(0, 1fr); }
+    .tz-workspace .admin-sidebar { padding-block: 12px; }
+    .tz-workspace .topbar { gap: 8px 12px; }
+    .tz-workspace .topbar .brand { margin-right: 0; flex: 1 1 210px; }
+    .tz-workspace .topbar .search { flex-basis: 100%; max-width: none; margin-left: 0; order: 3; }
+    .tz-workspace :is(.heading-actions, .form-actions, .file-form-actions) :is(a, button) { min-height: var(--tz-control); }
+    .tz-workspace footer { padding-inline: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .tz-workspace *, .tz-auth *, .tz-status * { scroll-behavior: auto !important; }
+}

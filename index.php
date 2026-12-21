@@ -89,7 +89,7 @@ foreach ($categories as $i => $category) {
 $ringFill = $stops ? 'conic-gradient(' . implode(', ', $stops) . ')' : '#e5ecf0';
 ?>
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Explore the Tzevaot Music Academy public music catalogue and music training in Makongo Juu, Dar es Salaam."><title>TZEVAOT Music Academy | High Sounding Psaltery</title><link rel="stylesheet" href="public-assets/style.css">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Explore the Tzevaot Music Academy public music catalogue and music training in Makongo Juu, Dar es Salaam."><title>TZEVAOT Music Academy | High Sounding Psaltery</title><link rel="stylesheet" href="assets/theme.css"><link rel="stylesheet" href="public-assets/style.css">
 <link rel="stylesheet" href="language/switch.css">
 
 <script defer src="language/messages.js"></script>

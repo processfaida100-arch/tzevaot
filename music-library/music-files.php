@@ -474,8 +474,8 @@ $typeClasses = ['sheet_pdf' => 'type-pdf', 'midi' => 'type-midi', 'audio' => 'ty
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= $escape($pageTitle) ?> | TZEVAOT Music Academy</title>
     <link rel="stylesheet" href="../assets/library.css">
-<link rel="stylesheet" href="../assets/admin-sidebar.css"></head>
-<body class="music-files-page">
+<link rel="stylesheet" href="../assets/admin-sidebar.css"><link rel="stylesheet" href="../assets/theme.css"></head>
+<body class="tz-workspace music-files-page">
 <div class="app-shell">
     <?php require __DIR__ . "/library-nav.php"; ?>
 

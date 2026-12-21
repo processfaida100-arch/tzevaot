@@ -234,8 +234,8 @@ $categoryRows = $categoriesResult->fetchAll();
 <link rel="stylesheet" href="../language/switch.css">
 <script defer src="../language/messages.js"></script>
 <script defer src="../language/switch.js"></script>
-</head>
-<body>
+<link rel="stylesheet" href="../assets/theme.css"></head>
+<body class="tz-workspace">
 <div class="app-shell">
     <?php require __DIR__ . "/library-nav.php"; ?>
 
