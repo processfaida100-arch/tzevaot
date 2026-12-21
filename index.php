@@ -95,7 +95,7 @@ $ringFill = $stops ? 'conic-gradient(' . implode(', ', $stops) . ')' : '#e5ecf0'
 <script defer src="language/messages.js"></script>
 <script defer src="language/switch.js"></script>
 <style>
-.side>.category-wheel + #about:not(:target){display:none}
+
 .category-wheel{padding:18px;color:#102f44}
 .category-wheel h2{margin:0 0 14px}
 .wheel-body{display:flex;align-items:center;flex-wrap:wrap;gap:18px}
